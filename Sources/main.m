@@ -1,4 +1,5 @@
 #import <Cocoa/Cocoa.h>
+#import <ServiceManagement/ServiceManagement.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <CoreVideo/CoreVideo.h>
 
@@ -106,7 +107,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     config.pixelFormat=kCVPixelFormatType_32BGRA;
     config.showsCursor=NO;
     config.capturesAudio=NO;
-    config.minimumFrameInterval=CMTimeMake(1,20);
+    config.minimumFrameInterval=CMTimeMake(1,[NSUserDefaults.standardUserDefaults boolForKey:@"PowerSaving"]?8:20);
     self.stream=[[SCStream alloc] initWithFilter:filter configuration:config delegate:self];
     NSError *error=nil;
     if (![self.stream addStreamOutput:self type:SCStreamOutputTypeScreen sampleHandlerQueue:dispatch_get_main_queue() error:&error]) {
@@ -118,10 +119,11 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
 }
 @end
 
-@interface App : NSObject <NSApplicationDelegate>
+@interface App : NSObject <NSApplicationDelegate,NSMenuDelegate>
 @property NSStatusItem *item;
 @property NSMutableArray<Bar *> *bars;
-@property BOOL paused, busy;
+@property BOOL paused, busy, authorized;
+@property NSString *state;
 @property NSSet *ids;
 @end
 @implementation App
@@ -151,12 +153,13 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     [SCShareableContent getShareableContentExcludingDesktopWindows:YES onScreenWindowsOnly:YES completionHandler:^(SCShareableContent *content,NSError *error){
         dispatch_async(dispatch_get_main_queue(), ^{
             self.busy=NO;
-            if (self.paused) return;
+            if (self.paused || !self.authorized) return;
             [self clear];
             if (error) { NSLog(@"%@",error); return; }
             self.ids=ids;
             if (ids.count == 0) return;
             for (NSScreen *screen in NSScreen.screens) {
+                if ([NSUserDefaults.standardUserDefaults boolForKey:@"MainOnly"] && screen!=NSScreen.screens.firstObject) continue;
                 for (SCDisplay *display in content.displays) {
                     if (display.displayID!=[screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue]) continue;
                     CGFloat h=0;
@@ -176,30 +179,123 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
         });
     }];
 }
-- (void)toggle:(NSMenuItem *)sender {
-    self.paused=!self.paused;
-    sender.title=self.paused?@"启用纯黑菜单栏":@"暂停纯黑菜单栏";
-    [self clear]; [self refresh];
+- (void)updateStatus {
+    NSString *symbol=@"menubar.rectangle";
+    NSString *state=@"等待菜单栏";
+    if (self.paused) {
+        symbol=@"pause.circle";
+        state=@"已暂停";
+    } else if (!self.authorized) {
+        symbol=@"exclamationmark.circle";
+        state=@"需要屏幕录制权限";
+    } else {
+        NSUInteger active=0;
+        for (Bar *bar in self.bars)
+            if (!bar.stopped && bar.window.alphaValue==1) active++;
+        if (active) state=[NSString stringWithFormat:@"运行中 · %lu 块屏幕",(unsigned long)active];
+        else if (self.busy || self.bars.count) state=@"正在连接菜单栏";
+    }
+    if ([self.state isEqual:state]) return;
+    self.state=state;
+    NSImage *image=[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:@"OldSchool"];
+    self.item.button.image=image;
+    self.item.button.title=image?@"":@"OS";
+    self.item.button.toolTip=[@"OldSchool · " stringByAppendingString:state];
 }
-- (void)applicationDidChangeScreenParameters:(NSNotification *)note { [self clear]; [self refresh]; }
-- (void)applicationDidFinishLaunching:(NSNotification *)note {
-    self.bars=[NSMutableArray array];
-    self.item=[NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-    self.item.button.image=[NSImage imageWithSystemSymbolName:@"menubar.rectangle" accessibilityDescription:@"OldSchool"];
-    NSMenu *menu=[NSMenu new];
-    [menu addItemWithTitle:@"OldSchool" action:nil keyEquivalent:@""];
-    [menu addItemWithTitle:@"暂停纯黑菜单栏" action:@selector(toggle:) keyEquivalent:@""].target=self;
+- (void)tick {
+    if (!self.paused) {
+        if (!self.authorized || !self.bars.count || self.bars.firstObject.stopped)
+            self.authorized=CGPreflightScreenCaptureAccess();
+        if (self.authorized) [self refresh];
+        else if (self.bars.count) [self clear];
+    }
+    [self updateStatus];
+}
+- (void)toggle:(id)sender {
+    self.paused=!self.paused;
+    [NSUserDefaults.standardUserDefaults setBool:self.paused forKey:@"Paused"];
+    [self clear];
+    [self tick];
+}
+- (void)toggleOption:(NSMenuItem *)sender {
+    NSString *key=sender.representedObject;
+    NSUserDefaults *prefs=NSUserDefaults.standardUserDefaults;
+    [prefs setBool:![prefs boolForKey:key] forKey:key];
+    [self clear];
+    [self tick];
+}
+- (void)login:(id)sender {
+    SMAppService *service=SMAppService.mainAppService;
+    if (service.status==SMAppServiceStatusRequiresApproval) {
+        [SMAppService openSystemSettingsLoginItems];
+        return;
+    }
+    NSError *error=nil;
+    BOOL enabling=service.status!=SMAppServiceStatusEnabled;
+    BOOL ok=enabling?[service registerAndReturnError:&error]:[service unregisterAndReturnError:&error];
+    if (!ok) {
+        NSAlert *alert=[NSAlert new];
+        alert.messageText=enabling?@"无法开启登录时自动启动":@"无法关闭登录时自动启动";
+        alert.informativeText=[NSString stringWithFormat:@"请将 OldSchool 放入「应用程序」文件夹后重试，或前往系统登录项检查。\n%@",error.localizedDescription ?: @""];
+        [alert addButtonWithTitle:@"打开登录项"];
+        [alert addButtonWithTitle:@"取消"];
+        if ([alert runModal]==NSAlertFirstButtonReturn) [SMAppService openSystemSettingsLoginItems];
+    } else if (service.status==SMAppServiceStatusRequiresApproval) {
+        [SMAppService openSystemSettingsLoginItems];
+    }
+}
+- (void)authorize:(id)sender {
+    if (!CGPreflightScreenCaptureAccess() && !CGRequestScreenCaptureAccess())
+        [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"]];
+    [self tick];
+}
+- (void)reconnect:(id)sender {
+    [self clear];
+    [self tick];
+}
+- (NSMenuItem *)add:(NSString *)title action:(SEL)action symbol:(NSString *)symbol {
+    NSMenuItem *entry=[self.item.menu addItemWithTitle:title action:action keyEquivalent:@""];
+    entry.target=self;
+    if (symbol) entry.image=[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:nil];
+    return entry;
+}
+- (void)menuNeedsUpdate:(NSMenu *)menu {
+    [menu removeAllItems];
+    [self updateStatus];
+    NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
+    [menu addItem:[NSMenuItem sectionHeaderWithTitle:[NSString stringWithFormat:@"OldSchool %@  ·  %@",version,self.state]]];
+    if (!self.authorized && !self.paused)
+        [self add:@"允许屏幕录制…" action:@selector(authorize:) symbol:@"lock.open"];
+    [self add:self.paused?@"恢复纯黑菜单栏":@"暂停纯黑菜单栏" action:@selector(toggle:) symbol:self.paused?@"play.fill":@"pause.fill"];
+    if (self.authorized && !self.paused)
+        [self add:@"重新连接显示器" action:@selector(reconnect:) symbol:@"arrow.clockwise"];
+    [menu addItem:NSMenuItem.separatorItem];
+    SMAppServiceStatus status=SMAppService.mainAppService.status;
+    NSMenuItem *login=[self add:status==SMAppServiceStatusRequiresApproval?@"登录时自动启动（待批准）…":@"登录时自动启动" action:@selector(login:) symbol:nil];
+    login.state=status==SMAppServiceStatusEnabled?NSControlStateValueOn:
+        (status==SMAppServiceStatusRequiresApproval?NSControlStateValueMixed:NSControlStateValueOff);
+    for (NSArray *option in @[@[@"MainOnly",@"仅在主显示器启用",@"关闭后应用到所有显示器"],
+                              @[@"PowerSaving",@"节能模式",@"将最高刷新率从 20 帧/秒降至 8 帧/秒"]]) {
+        NSMenuItem *entry=[self add:option[1] action:@selector(toggleOption:) symbol:nil];
+        entry.representedObject=option[0];
+        entry.toolTip=option[2];
+        entry.state=[NSUserDefaults.standardUserDefaults boolForKey:option[0]];
+    }
     [menu addItem:NSMenuItem.separatorItem];
     [menu addItemWithTitle:@"退出 OldSchool" action:@selector(terminate:) keyEquivalent:@"q"];
-    self.item.menu=menu;
-    if (!CGPreflightScreenCaptureAccess() && !CGRequestScreenCaptureAccess()) {
-        NSAlert *alert=[NSAlert new];
-        alert.messageText=@"OldSchool 需要屏幕录制权限";
-        alert.informativeText=@"请在系统设置 → 隐私与安全性 → 屏幕与系统音频录制中允许 OldSchool，然后重新打开应用。仅在本机处理菜单栏，不保存或上传画面。";
-        [alert runModal]; [NSApp terminate:nil]; return;
-    }
-    [self refresh];
-    [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer){ [self refresh]; }];
+}
+- (void)applicationDidChangeScreenParameters:(NSNotification *)note {
+    if (self.item) [self reconnect:nil];
+}
+- (void)applicationDidFinishLaunching:(NSNotification *)note {
+    self.bars=[NSMutableArray array];
+    self.paused=[NSUserDefaults.standardUserDefaults boolForKey:@"Paused"];
+    self.item=[NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
+    self.item.autosaveName=@"OldSchool";
+    self.item.menu=[NSMenu new];
+    self.item.menu.delegate=self;
+    [self tick];
+    [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer *timer){ [self tick]; }];
 }
 @end
 int main(void) {
