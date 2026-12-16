@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BlackMenuBar — A pure black menu bar for Mac</title>
+<meta name="description" content="A free Mac utility for a pure black menu bar. Native backdrop on macOS 26. 支持中文与英文的 Mac 纯黑菜单栏工具。">
+<link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f6;color:#141417;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}main,nav,footer{width:min(1120px,91%);margin:auto}nav,footer,.row,.bar{display:flex;align-items:center;gap:22px}nav{height:88px}a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}button{border:none;background:none;padding:6px 0}nav strong{display:flex;align-items:center;gap:7px;letter-spacing:-.5px;margin-right:auto}nav img{width:44px}nav a,nav button,footer{font-size:14px;font-weight:550}nav a:hover,footer a:hover,details a{text-decoration:underline}.hero{text-align:center;padding:5vh 0 32px}h1,h2{line-height:1.09;letter-spacing:-.055em;margin:0;text-wrap:balance}h1{font-size:clamp(45px,6.2vw,86px)}html:lang(zh) h1{letter-spacing:-.04em;font-size:clamp(40px,5.5vw,74px)}p{color:#56565e;max-width:550px}.hero p{margin:20px auto 26px;font-size:clamp(16px,1.55vw,20px);text-wrap:balance}.cta{display:inline-flex;gap:10px;align-items:center;background:#111;color:white;padding:14px 25px;border-radius:30px;font-weight:600}.cta:hover{background:#4636c5}small{display:block;color:#64636c;margin:12px auto;font-size:13px}.demo{border-radius:20px;box-shadow:0 15px 32px #27204820;overflow:hidden;background:linear-gradient(175deg,#5136bd,#9774f6 35%,#ffad97 70%,#ffdb8a);position:relative;isolation:isolate;height:clamp(270px,32vw,408px)}canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1}.bar{color:white;height:40px;background:black;padding:0 20px;font-size:14px;gap:21px;transition:background .25s}.bar b{margin-right:2px}.bar svg{margin-left:auto}.off .bar{background:transparent}.switch{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#16142bd9;border:1px solid #ffffff47;padding:4px;display:flex;border-radius:32px;color:white}.switch button{white-space:nowrap;font-size:14px;padding:8px 18px;border-radius:30px;font-weight:600}.switch [aria-pressed=true]{background:white;color:black}.row{justify-content:space-around;padding:94px 0;gap:40px}.row>div{max-width:480px}.shot{width:min(390px,44%);filter:drop-shadow(0 15px 22px #25194122)}h2{font-size:clamp(32px,4vw,54px)}.row p{font-size:17px}.faq{max-width:860px;margin:auto;padding:0 0 80px}.faq h2{margin-bottom:32px}details,footer{border-top:1px solid #d6d5dc}summary{padding:20px 0;cursor:pointer;font-size:18px;font-weight:600}details p{max-width:760px;margin:0 0 24px}footer{padding:30px 0;justify-content:space-between}html:lang(en) [lang=zh],html:lang(zh) [lang=en]{display:none}
+@media(max-width:720px){.row{flex-direction:column;padding:60px 0}.shot{width:min(100%,350px)}.bar .wide{display:none}.bar{gap:12px;font-size:12px;padding:0 12px}.hero{padding:36px 0 20px}nav{gap:13px;height:68px}nav img{width:32px}.switch button{padding:7px 13px}.hero p{max-width:340px}footer{gap:10px;flex-wrap:wrap}}
+</style></head>
+<body>
+<nav><strong><img src="icon.png" alt=""> BlackMenuBar</strong><a href="https://github.com/clovebreath/BlackMenuBar">GitHub ↗</a><button id="language"><span lang="zh">English</span><span lang="en">简体中文</span></button></nav>
+<main>
+<section class="hero">
+<h1><span lang="en">Back to a black menu bar.</span><span lang="zh">让菜单栏回归纯黑。</span></h1>
+<p lang="en">Give your Mac the look of full screen while keeping your windows right where they are.</p>
+<p lang="zh">保留当前桌面和窗口布局，拥有全屏时的纯黑菜单栏。</p>
+<a class="cta" href="https://github.com/clovebreath/BlackMenuBar/releases/latest/download/BlackMenuBar.zip"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 14v4h14v-4"/></svg><span lang="en">Download for Mac</span><span lang="zh">免费下载 Mac 版</span></a>
+<small>macOS 14.2+　·　Apple silicon &amp; Intel</small>
+</section>
+<section class="demo" id="demo">
+<canvas width="560" height="205" aria-hidden="true"></canvas>
+<div class="bar" aria-hidden="true"><b>Finder</b><span lang="zh">文件　编辑</span><span lang="en">File　Edit</span><span class="wide" lang="zh">显示　前往　窗口　帮助</span><span class="wide" lang="en">View　Go　Window　Help</span>
+<svg width="90" height="20" stroke="currentColor" fill="none" stroke-width="1.6" viewBox="0 0 90 20"><rect x="1" y="4" width="18" height="12" rx="3"/><path d="M1 8H19M34 7Q43 -1 52 7M37 10Q43 5 49 10M40 13Q43 10 46 13M42 16h2"/><rect x="66" y="5" width="20" height="10" rx="2"/><path d="M89 8v4M69 10h13" stroke-width="5"/></svg>9:41</div>
+<div class="switch"><button aria-pressed="false"><span lang="en">Before</span><span lang="zh">开启前</span></button><button aria-pressed="true"><span lang="en">After</span><span lang="zh">开启后</span></button></div>
+</section>
+<section class="row">
+<div lang="zh"><h2>点开图标，随时调整。</h2><p>安静地待在菜单栏，不占用程序坞。可以选择登录时启动、只在主屏幕启用，或一键暂停，切回系统外观。</p><p>支持简体中文和英文，默认跟随系统语言。</p></div>
+<div lang="en"><h2>One icon. All the controls.</h2><p>Keep your Dock clear. Open at login, limit the effect to your main display, or pause it to bring back the original look.</p><p>Switch between English and Simplified Chinese, or follow your system language.</p></div>
+<img class="shot" src="en.png" alt="BlackMenuBar menu" lang="en"><img class="shot" src="zh-Hans.png" alt="BlackMenuBar 设置菜单" lang="zh">
+</section>
+<section class="faq">
+<h2 lang="zh">安装与使用</h2><h2 lang="en">Getting started</h2>
+<details open><summary><span lang="en">How do I install it?</span><span lang="zh">如何安装？</span></summary>
+<p lang="en">Unzip BlackMenuBar and move the app to Applications. This build is ad-hoc signed and not notarized by Apple. Check the <a href="https://github.com/clovebreath/BlackMenuBar/releases/latest">release and checksum</a>. If you trust the download and macOS blocks it, select Open Anyway under System Settings → Privacy &amp; Security.</p>
+<p lang="zh">解压后把 BlackMenuBar 拖入「应用程序」。当前版本采用临时签名，未经 Apple 公证。请核对<a href="https://github.com/clovebreath/BlackMenuBar/releases/latest">版本与校验文件</a>。如果 macOS 阻止启动，确认信任后可在「系统设置 → 隐私与安全性」中选择「仍要打开」。</p></details>
+<details><summary><span lang="en">Does it need screen recording?</span><span lang="zh">需要录屏权限吗？</span></summary>
+<p lang="zh">在 macOS 26 及以上关闭「降低透明度」时，默认只添加背景，文字和图标仍由系统绘制，无需录屏。若系统显示黑字或菜单栏不透明，可重新打开应用并选择兼容模式。较早系统或开启「降低透明度」时自动使用兼容模式。该模式需要录屏权限并显示系统录制提示，仅在本地处理菜单栏，不保存或上传画面。</p>
+<p lang="en">On macOS 26 or later with Reduce Transparency off, the native backdrop needs no recording. If text is dark or the bar is opaque, reopen the app and select Compatibility Mode. Earlier systems and Reduce Transparency use this mode automatically. It requires screen recording and shows the system indicator. Menu bar frames stay on your Mac and are never saved or uploaded.</p></details>
+<details><summary><span lang="en">Upgrading from OldSchool?</span><span lang="zh">如何从 OldSchool 升级？</span></summary><p lang="en">Turn off Open at Login in OldSchool and quit it. Install BlackMenuBar, then enable Open at Login again if needed.</p><p lang="zh">在 OldSchool 中关闭登录启动并退出，再安装 BlackMenuBar。需要自动启动时，在新版中重新勾选即可。</p></details>
+</section></main>
+<footer><strong>BlackMenuBar</strong><a href="https://github.com/clovebreath/BlackMenuBar/issues"><span lang="en">Report an issue ↗</span><span lang="zh">反馈问题 ↗</span></a></footer>
+<script>
+const root=document.documentElement;
+function setLang(lang){root.lang=lang;document.title=lang==='zh'?'BlackMenuBar — Mac 纯黑菜单栏':'BlackMenuBar — A pure black menu bar for Mac'}
+setLang(localStorage.getItem('lang')||(navigator.language.startsWith('zh')?'zh':'en'));
+document.querySelector('#language').onclick=()=>{setLang(root.lang==='zh'?'en':'zh');localStorage.setItem('lang',root.lang)};
+const btns=document.querySelectorAll('.switch button');
+btns.forEach((b,i)=>b.onclick=()=>{document.querySelector('#demo').classList.toggle('off',!i);btns.forEach(t=>t.setAttribute('aria-pressed',String(t===b)))});
+const c=document.querySelector('canvas').getContext('2d');
+let seed=35;function rng(){seed=seed*16807%2147483647;return seed/2147483647}
+c.fillStyle='#fff4ce';
+for(let i=0;i<85;i++){let x=rng()*560|0,y=rng()*87|0;c.fillRect(x,y,1,1);if(i%9===0){c.fillRect(x-1,y,3,1);c.fillRect(x,y-2,1,5)}}
+for(let y=-34;y<=34;y++){let r=Math.round(Math.sqrt(1156-y*y));c.fillRect(350-r,94+y,r*2,1)}
+for(let j=0;j<4;j++){
+ c.fillStyle=['#b977c0','#8557b4','#493575','#201b40'][j];
+ let noise=0;
+ for(let x=0;x<560;x++){
+ noise=noise*.94+(rng()-.5)*4;
+ let y=Math.round(99+j*20+Math.sin(x/53+j*2)*15+Math.sin(x/19+j)*6+noise+Math.min(x,560-x)*.12);
+ c.fillRect(x,y,1,206-y);
+ if(j>1&&rng()<.35){let h=Math.floor(rng()*15+4);for(let k=0;k<h;k++){let r=Math.floor(k*.22);c.fillRect(x-r,y-h+k,1+2*r,1)}}
+ }}
+</script></body></html>
