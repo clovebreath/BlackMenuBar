@@ -155,6 +155,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
             [self clear];
             if (error) { NSLog(@"%@",error); return; }
             self.ids=ids;
+            if (ids.count == 0) return;
             for (NSScreen *screen in NSScreen.screens) {
                 for (SCDisplay *display in content.displays) {
                     if (display.displayID!=[screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue]) continue;
@@ -170,6 +171,8 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
                     [bar start:screen display:display height:h];
                 }
             }
+            // A display change may precede the updated ScreenCaptureKit window list.
+            if (!self.bars.count) self.ids=nil;
         });
     }];
 }
