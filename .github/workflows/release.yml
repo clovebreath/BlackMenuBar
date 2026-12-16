@@ -1,0 +1,22 @@
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify Universal app
+        run: scripts/build.sh "${GITHUB_REF_NAME#v}"
+      - name: Publish ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" .build/OldSchool.zip .build/SHA256.txt \
+            --verify-tag --title "OldSchool $GITHUB_REF_NAME" --notes-file RELEASE.md
