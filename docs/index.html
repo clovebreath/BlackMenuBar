@@ -36,8 +36,11 @@
 <p lang="en">Unzip BlackMenuBar and move the app to Applications. This build is ad-hoc signed and not notarized by Apple. Check the <a href="https://github.com/clovebreath/BlackMenuBar/releases/latest">release and checksum</a>. If you trust the download and macOS blocks it, select Open Anyway under System Settings → Privacy &amp; Security.</p>
 <p lang="zh">解压后把 BlackMenuBar 拖入「应用程序」。当前版本采用临时签名，未经 Apple 公证。请核对<a href="https://github.com/clovebreath/BlackMenuBar/releases/latest">版本与校验文件</a>。如果 macOS 阻止启动，确认信任后可在「系统设置 → 隐私与安全性」中选择「仍要打开」。</p></details>
 <details><summary><span lang="en">Does it need screen recording?</span><span lang="zh">需要录屏权限吗？</span></summary>
-<p lang="zh">在 macOS 26 及以上关闭「降低透明度」时，默认只添加背景，文字和图标仍由系统绘制，无需录屏。若系统显示黑字或菜单栏不透明，可重新打开应用并选择兼容模式。较早系统或开启「降低透明度」时自动使用兼容模式。该模式需要录屏权限并显示系统录制提示，仅在本地处理菜单栏，不保存或上传画面。</p>
-<p lang="en">On macOS 26 or later with Reduce Transparency off, the native backdrop needs no recording. If text is dark or the bar is opaque, reopen the app and select Compatibility Mode. Earlier systems and Reduce Transparency use this mode automatically. It requires screen recording and shows the system indicator. Menu bar frames stay on your Mac and are never saved or uploaded.</p></details>
+<p lang="zh">2.0 已移除录屏功能，旧版授权可以撤销。推荐 macOS 26，关闭「降低透明度」和「显示菜单栏背景」，让系统绘制原生文字和图标。较早系统或不透明菜单栏可能无法显示纯黑背景。</p>
+<p lang="en">No. Version 2.0 removes screen recording entirely. You can revoke earlier grants. For best results use macOS 26 with Reduce Transparency and Show menu bar background off. An opaque menu bar may cover the backdrop.</p></details>
+<details open><summary><span lang="zh">浅色墙纸上怎样显示白字？</span><span lang="en">How do I get white text with a light wallpaper?</span></summary>
+<p lang="zh">重新打开运行中的应用，选择「浅色墙纸白字辅助…」。确认后将使用顶部带黑条的静态副本，帮助 macOS 选择白字。原文件不变。暂停或退出后副本仍保留，选择「恢复原墙纸」即可切回。动态、轮换或裁剪设置可能需要手动恢复。</p>
+<p lang="en">Reopen the running app and choose White Text for Light Wallpaper. A static copy with a black strip at the top helps macOS choose white text. It stays applied after you quit. Choose Restore Original Wallpaper to switch back. Motion, rotation or cropping may need manual setup.</p></details>
 <details><summary><span lang="en">Upgrading from OldSchool?</span><span lang="zh">如何从 OldSchool 升级？</span></summary><p lang="en">Turn off Open at Login in OldSchool and quit it. Install BlackMenuBar, then enable Open at Login again if needed.</p><p lang="zh">在 OldSchool 中关闭登录启动并退出，再安装 BlackMenuBar。需要自动启动时，在新版中重新勾选即可。</p></details>
 </section></main>
 <footer><strong>BlackMenuBar</strong><a href="https://github.com/clovebreath/BlackMenuBar/issues"><span lang="en">Report an issue ↗</span><span lang="zh">反馈问题 ↗</span></a></footer>

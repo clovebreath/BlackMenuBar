@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=${1:-1.4.0}
+version=${1:-2.0.0}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
 app=.build/BlackMenuBar.app
 mkdir -p "$app/Contents/"{MacOS,Resources} .build/AppIcon.iconset
@@ -9,7 +9,7 @@ clang -fobjc-arc scripts/icon.m -framework Cocoa -o .build/icon
 .build/icon
 iconutil -c icns .build/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
 clang -Wall -O2 -fobjc-arc -arch arm64 -arch x86_64 -mmacosx-version-min=14.2 Sources/main.m \
-  -framework Cocoa -framework ServiceManagement -framework ScreenCaptureKit -framework CoreMedia -framework CoreVideo -framework QuartzCore \
+  -framework Cocoa -framework ServiceManagement \
   -o "$app/Contents/MacOS/BlackMenuBar"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
