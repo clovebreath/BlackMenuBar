@@ -255,10 +255,10 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     }
     if ([self.state isEqual:state]) return;
     self.state=state;
-    NSImage *image=[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:@"OldSchool"];
+    NSImage *image=[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:@"BlackMenuBar"];
     self.item.button.image=image;
-    self.item.button.title=image?@"":@"OS";
-    self.item.button.toolTip=[@"OldSchool · " stringByAppendingString:state];
+    self.item.button.title=image?@"":@"BM";
+    self.item.button.toolTip=[@"BlackMenuBar · " stringByAppendingString:state];
 }
 - (void)tick {
     BOOL native=NO;
@@ -305,7 +305,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     if (!ok) {
         NSAlert *alert=[NSAlert new];
         alert.messageText=enabling?localized(@"无法开启登录时自动启动",@"Could not enable Open at Login"):localized(@"无法关闭登录时自动启动",@"Could not disable Open at Login");
-        alert.informativeText=[NSString stringWithFormat:localized(@"请将 OldSchool 放入「应用程序」文件夹后重试，或前往系统登录项检查。\n%@",@"Move OldSchool to Applications and try again, or check Login Items in System Settings.\n%@"),error.localizedDescription ?: @""];
+        alert.informativeText=[NSString stringWithFormat:localized(@"请将 BlackMenuBar 放入「应用程序」文件夹后重试，或前往系统登录项检查。\n%@",@"Move BlackMenuBar to Applications and try again, or check Login Items in System Settings.\n%@"),error.localizedDescription ?: @""];
         [alert addButtonWithTitle:localized(@"打开登录项",@"Open Login Items")];
         [alert addButtonWithTitle:localized(@"取消",@"Cancel")];
         if ([alert runModal]==NSAlertFirstButtonReturn) [SMAppService openSystemSettingsLoginItems];
@@ -336,7 +336,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     [menu removeAllItems];
     [self updateStatus];
     NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
-    [menu addItem:[NSMenuItem sectionHeaderWithTitle:[NSString stringWithFormat:@"OldSchool %@  ·  %@",version,self.state]]];
+    [menu addItem:[NSMenuItem sectionHeaderWithTitle:[NSString stringWithFormat:@"BlackMenuBar %@  ·  %@",version,self.state]]];
     if (!self.native && !self.authorized && !self.paused)
         [self add:localized(@"允许屏幕录制…",@"Allow Screen Recording…") action:@selector(authorize:) symbol:@"lock.open"];
     [self add:self.paused?localized(@"恢复纯黑菜单栏",@"Resume Black Menu Bar"):localized(@"暂停纯黑菜单栏",@"Pause Black Menu Bar") action:@selector(toggle:) symbol:self.paused?@"play.fill":@"pause.fill"];
@@ -373,7 +373,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     }
     [self add:localized(@"语言",@"Language") action:NULL symbol:@"globe"].submenu=languages;
     [menu addItem:NSMenuItem.separatorItem];
-    [menu addItemWithTitle:localized(@"退出 OldSchool",@"Quit OldSchool") action:@selector(terminate:) keyEquivalent:@"q"];
+    [menu addItemWithTitle:localized(@"退出 BlackMenuBar",@"Quit BlackMenuBar") action:@selector(terminate:) keyEquivalent:@"q"];
 }
 - (void)applicationDidChangeScreenParameters:(NSNotification *)note {
     if (self.item) [self reconnect:nil];
@@ -386,7 +386,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     self.bars=[NSMutableArray array];
     self.paused=[NSUserDefaults.standardUserDefaults boolForKey:@"Paused"];
     self.item=[NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-    self.item.autosaveName=@"OldSchool";
+    self.item.autosaveName=@"BlackMenuBar";
     self.item.menu=[NSMenu new];
     self.item.menu.delegate=self;
     [self tick];

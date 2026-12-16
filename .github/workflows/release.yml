@@ -18,5 +18,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" .build/OldSchool.zip .build/SHA256.txt \
-            --verify-tag --title "OldSchool $GITHUB_REF_NAME" --notes-file RELEASE.md
+          gh release create "$GITHUB_REF_NAME" .build/BlackMenuBar.zip .build/SHA256.txt \
+            --verify-tag --title "BlackMenuBar $GITHUB_REF_NAME" --notes-file RELEASE.md
