@@ -1,3 +1,7 @@
+**New in 1.3** · 新增简体中文与英文，默认跟随系统，可从「语言」子菜单切换。
+
+Download OldSchool.zip for macOS 14.2+ (Universal). Quit the previous version and move OldSchool to Applications. Choose **Language** from the status menu to switch between English and Simplified Chinese. Native backdrop mode on macOS 26 works without screen recording when Reduce Transparency is off. Compatibility mode requires screen recording permission. This build is ad-hoc signed and not notarized. [Installation notes](https://clovebreath.github.io/BlackMenuBar/).
+
 下载 **OldSchool.zip**，解压后将 OldSchool 拖进「应用程序」。支持 macOS 14.2 及以上，适用于 Apple Silicon 和 Intel。
 
 - **原生背景** 在 macOS 26 及以上关闭「降低透明度」时默认启用。OldSchool 只在菜单栏下方添加黑色背景，文字、图标、共享提示由 macOS 绘制。无需录屏权限，也不会因 OldSchool 出现共享图标。建议关闭「显示菜单栏背景」并使用系统会显示白字的壁纸。

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=${1:-1.2.0}
+version=${1:-1.3.0}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
 app=.build/OldSchool.app
 mkdir -p "$app/Contents/"{MacOS,Resources} .build/AppIcon.iconset
@@ -14,6 +14,7 @@ clang -Wall -O2 -fobjc-arc -arch arm64 -arch x86_64 -mmacosx-version-min=14.2 So
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
+<key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
 <key>CFBundleName</key><string>OldSchool</string>
 <key>CFBundleExecutable</key><string>OldSchool</string>
 <key>CFBundleIdentifier</key><string>io.github.clovebreath.OldSchool</string>

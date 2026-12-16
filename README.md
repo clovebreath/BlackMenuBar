@@ -1,8 +1,21 @@
 # OldSchool
 
+[Website / 官网](https://clovebreath.github.io/BlackMenuBar/) · [Download for Mac](https://github.com/clovebreath/BlackMenuBar/releases/latest/download/OldSchool.zip) · [中文说明](#中文说明)
+
+A black menu bar for macOS 14.2 and later. Runs on Apple silicon and Intel. Move OldSchool to Applications and open it. Click the menu bar icon and choose **Language → System Default / 简体中文 / English**. The selection takes effect the next time you open the menu.
+
+On macOS 26 with Reduce Transparency off, the native backdrop leaves text and icons to macOS without screen recording. If the system uses dark text or an opaque bar, reopen OldSchool and enable Compatibility Mode. This mode uses ScreenCaptureKit locally, requires screen recording permission and shows the system capture indicator. No audio, saving or uploads.
+
+This build is ad-hoc signed and not notarized. Check the release checksum and source before using Open Anyway in System Settings → Privacy & Security.
+
+## 中文说明
+
+点击菜单栏图标，选择「语言 → 跟随系统 / 简体中文 / English」。重新展开菜单即可看到新语言，选择会自动保存。
+
+
 让 Mac 菜单栏呈现全屏时的黑底白字效果。保留系统菜单的点击操作，不修改壁纸、系统主题或辅助功能设置。
 
-[下载最新版 OldSchool.zip](https://github.com/clovebreath/OldSchool/releases/latest/download/OldSchool.zip) · [发布记录与校验文件](https://github.com/clovebreath/OldSchool/releases)
+[下载最新版 OldSchool.zip](https://github.com/clovebreath/BlackMenuBar/releases/latest/download/OldSchool.zip) · [发布记录与校验文件](https://github.com/clovebreath/BlackMenuBar/releases)
 
 ## 安装
 

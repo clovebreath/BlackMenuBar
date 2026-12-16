@@ -3,6 +3,12 @@
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <CoreVideo/CoreVideo.h>
 
+static NSString *localized(NSString *zh, NSString *en) {
+    NSString *choice=[NSUserDefaults.standardUserDefaults stringForKey:@"Language"];
+    if (!choice.length) choice=NSLocale.preferredLanguages.firstObject;
+    return [choice hasPrefix:@"zh"] ? zh : en;
+}
+
 // AppKit otherwise pushes windows below the menu bar when their level is lower.
 @interface BackgroundWindow : NSWindow @end
 @implementation BackgroundWindow
@@ -233,19 +239,19 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
 }
 - (void)updateStatus {
     NSString *symbol=@"menubar.rectangle";
-    NSString *state=@"等待菜单栏";
+    NSString *state=localized(@"等待菜单栏",@"Waiting for menu bar");
     if (self.paused) {
         symbol=@"pause.circle";
-        state=@"已暂停";
+        state=localized(@"已暂停",@"Paused");
     } else if (!self.native && !self.authorized) {
         symbol=@"exclamationmark.circle";
-        state=@"需要屏幕录制权限";
+        state=localized(@"需要屏幕录制权限",@"Screen recording permission needed");
     } else {
         NSUInteger active=0;
         for (Bar *bar in self.bars)
             if (!bar.stopped && (self.native || bar.window.alphaValue==1)) active++;
-        if (active) state=[NSString stringWithFormat:@"%@ · %lu 块屏幕",self.native?@"原生背景":@"兼容模式",(unsigned long)active];
-        else if (self.busy || self.bars.count) state=@"正在连接菜单栏";
+        if (active) state=[NSString stringWithFormat:localized(@"%@ · %lu 块屏幕",active==1?@"%@ · %lu display":@"%@ · %lu displays"),self.native?localized(@"原生背景",@"Native backdrop"):localized(@"兼容模式",@"Compatibility mode"),(unsigned long)active];
+        else if (self.busy || self.bars.count) state=localized(@"正在连接菜单栏",@"Connecting to menu bar");
     }
     if ([self.state isEqual:state]) return;
     self.state=state;
@@ -298,10 +304,10 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     BOOL ok=enabling?[service registerAndReturnError:&error]:[service unregisterAndReturnError:&error];
     if (!ok) {
         NSAlert *alert=[NSAlert new];
-        alert.messageText=enabling?@"无法开启登录时自动启动":@"无法关闭登录时自动启动";
-        alert.informativeText=[NSString stringWithFormat:@"请将 OldSchool 放入「应用程序」文件夹后重试，或前往系统登录项检查。\n%@",error.localizedDescription ?: @""];
-        [alert addButtonWithTitle:@"打开登录项"];
-        [alert addButtonWithTitle:@"取消"];
+        alert.messageText=enabling?localized(@"无法开启登录时自动启动",@"Could not enable Open at Login"):localized(@"无法关闭登录时自动启动",@"Could not disable Open at Login");
+        alert.informativeText=[NSString stringWithFormat:localized(@"请将 OldSchool 放入「应用程序」文件夹后重试，或前往系统登录项检查。\n%@",@"Move OldSchool to Applications and try again, or check Login Items in System Settings.\n%@"),error.localizedDescription ?: @""];
+        [alert addButtonWithTitle:localized(@"打开登录项",@"Open Login Items")];
+        [alert addButtonWithTitle:localized(@"取消",@"Cancel")];
         if ([alert runModal]==NSAlertFirstButtonReturn) [SMAppService openSystemSettingsLoginItems];
     } else if (service.status==SMAppServiceStatusRequiresApproval) {
         [SMAppService openSystemSettingsLoginItems];
@@ -322,39 +328,52 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     if (symbol) entry.image=[NSImage imageWithSystemSymbolName:symbol accessibilityDescription:nil];
     return entry;
 }
+- (void)chooseLanguage:(NSMenuItem *)sender {
+    [NSUserDefaults.standardUserDefaults setObject:sender.representedObject forKey:@"Language"];
+    [self updateStatus];
+}
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
     [self updateStatus];
     NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
     [menu addItem:[NSMenuItem sectionHeaderWithTitle:[NSString stringWithFormat:@"OldSchool %@  ·  %@",version,self.state]]];
     if (!self.native && !self.authorized && !self.paused)
-        [self add:@"允许屏幕录制…" action:@selector(authorize:) symbol:@"lock.open"];
-    [self add:self.paused?@"恢复纯黑菜单栏":@"暂停纯黑菜单栏" action:@selector(toggle:) symbol:self.paused?@"play.fill":@"pause.fill"];
+        [self add:localized(@"允许屏幕录制…",@"Allow Screen Recording…") action:@selector(authorize:) symbol:@"lock.open"];
+    [self add:self.paused?localized(@"恢复纯黑菜单栏",@"Resume Black Menu Bar"):localized(@"暂停纯黑菜单栏",@"Pause Black Menu Bar") action:@selector(toggle:) symbol:self.paused?@"play.fill":@"pause.fill"];
     if ((self.native || self.authorized) && !self.paused)
-        [self add:@"重新连接显示器" action:@selector(reconnect:) symbol:@"arrow.clockwise"];
+        [self add:localized(@"重新连接显示器",@"Reconnect Displays") action:@selector(reconnect:) symbol:@"arrow.clockwise"];
     [menu addItem:NSMenuItem.separatorItem];
     SMAppServiceStatus status=SMAppService.mainAppService.status;
-    NSMenuItem *login=[self add:status==SMAppServiceStatusRequiresApproval?@"登录时自动启动（待批准）…":@"登录时自动启动" action:@selector(login:) symbol:nil];
+    NSMenuItem *login=[self add:status==SMAppServiceStatusRequiresApproval?localized(@"登录时自动启动（待批准）…",@"Open at Login (Approval Needed)…"):localized(@"登录时自动启动",@"Open at Login") action:@selector(login:) symbol:nil];
     login.state=status==SMAppServiceStatusEnabled?NSControlStateValueOn:
         (status==SMAppServiceStatusRequiresApproval?NSControlStateValueMixed:NSControlStateValueOff);
     if (@available(macOS 26.0,*)) {
         if (!NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency) {
-            NSMenuItem *force=[self add:@"使用兼容模式（需要录屏）" action:@selector(toggleOption:) symbol:nil];
+            NSMenuItem *force=[self add:localized(@"使用兼容模式（需要录屏）",@"Compatibility Mode (Uses Screen Recording)") action:@selector(toggleOption:) symbol:nil];
             force.representedObject=@"ForceCapture";
             force.state=!self.native;
-            force.toolTip=@"系统文字为黑色或菜单栏不透明时启用";
+            force.toolTip=localized(@"系统文字为黑色或菜单栏不透明时启用",@"Use when text is dark or the menu bar is opaque");
         }
     }
-    for (NSArray *option in @[@[@"MainOnly",@"仅在主显示器启用",@"关闭后应用到所有显示器"],
-                              @[@"PowerSaving",@"节能模式",@"将最高刷新率从 20 帧/秒降至 8 帧/秒"]]) {
+    for (NSArray *option in @[@[@"MainOnly",localized(@"仅在主显示器启用",@"Main Display Only"),localized(@"关闭后应用到所有显示器",@"Turn off to use all displays")],
+                              @[@"PowerSaving",localized(@"节能模式",@"Low Power Mode"),localized(@"将最高刷新率从 20 帧/秒降至 8 帧/秒",@"Reduce the frame rate limit from 20 to 8 fps")]]) {
         if (self.native && [option[0] isEqual:@"PowerSaving"]) continue;
         NSMenuItem *entry=[self add:option[1] action:@selector(toggleOption:) symbol:nil];
         entry.representedObject=option[0];
         entry.toolTip=option[2];
         entry.state=[NSUserDefaults.standardUserDefaults boolForKey:option[0]];
     }
+    NSMenu *languages=[NSMenu new];
+    NSString *choice=[NSUserDefaults.standardUserDefaults stringForKey:@"Language"] ?: @"";
+    for (NSArray *pair in @[@[@"",localized(@"跟随系统",@"System Default")],@[@"zh-Hans",@"简体中文"],@[@"en",@"English"]]) {
+        NSMenuItem *entry=[languages addItemWithTitle:pair[1] action:@selector(chooseLanguage:) keyEquivalent:@""];
+        entry.target=self;
+        entry.representedObject=pair[0];
+        entry.state=[choice isEqual:pair[0]];
+    }
+    [self add:localized(@"语言",@"Language") action:NULL symbol:@"globe"].submenu=languages;
     [menu addItem:NSMenuItem.separatorItem];
-    [menu addItemWithTitle:@"退出 OldSchool" action:@selector(terminate:) keyEquivalent:@"q"];
+    [menu addItemWithTitle:localized(@"退出 OldSchool",@"Quit OldSchool") action:@selector(terminate:) keyEquivalent:@"q"];
 }
 - (void)applicationDidChangeScreenParameters:(NSNotification *)note {
     if (self.item) [self reconnect:nil];
