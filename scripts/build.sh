@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=${1:-1.1.0}
+version=${1:-1.2.0}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
 app=.build/OldSchool.app
 mkdir -p "$app/Contents/"{MacOS,Resources} .build/AppIcon.iconset

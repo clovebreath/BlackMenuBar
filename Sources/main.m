@@ -3,9 +3,33 @@
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <CoreVideo/CoreVideo.h>
 
+// AppKit otherwise pushes windows below the menu bar when their level is lower.
+@interface BackgroundWindow : NSWindow @end
+@implementation BackgroundWindow
+- (NSRect)constrainFrameRect:(NSRect)frame toScreen:(NSScreen *)screen { return frame; }
+@end
+
+static BOOL colored(const uint8_t *p) {
+    return MAX(MAX(p[0],p[1]),p[2])-MIN(MIN(p[0],p[1]),p[2])>45;
+}
+
 // Use the most common shade in each short section as the background.
 // Leave saturated system indicators and colored status items recognizable.
 static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stride) {
+    // Keep the white glyphs enclosed by colored status badges in their original color.
+    uint8_t *badge=calloc(width*height,1);
+    if (!badge) return;
+    for (size_t x=0;x<width;x++) {
+        size_t first=height,last=0;
+        for (size_t y=0;y<height;y++) {
+            if (colored(pixels+y*stride+x*4)) {
+                first=MIN(first,y);
+                last=y;
+            }
+        }
+        if (first<last && last-first>=height/3)
+            for (size_t y=first;y<=last;y++) badge[y*width+x]=1;
+    }
     for (size_t start=0; start<width; start+=128) {
         size_t end=MIN(width,start+128);
         int count[256]={0}, base=0;
@@ -20,7 +44,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
             uint8_t *p=pixels+y*stride+start*4;
             for (size_t x=start; x<end; x++,p+=4) {
                 int l=(p[0]+2*p[1]+p[2])/4;
-                if (MAX(MAX(p[0],p[1]),p[2])-MIN(MIN(p[0],p[1]),p[2])>45 && abs(l-base)>20) continue;
+                if (badge[y*width+x] || colored(p)) continue;
                 int range=MAX(64,l>base?255-base:base);
                 int value=MAX(0,abs(l-base)-10)*300/(range-10);
                 p[0]=p[1]=p[2]=MIN(255,value);
@@ -28,10 +52,11 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
             }
         }
     }
+    free(badge);
 }
 
 @interface Bar : NSObject <SCStreamOutput,SCStreamDelegate>
-@property NSWindow *window;
+@property NSWindow *window, *background;
 @property SCStream *stream;
 @property BOOL stopped;
 @end
@@ -40,6 +65,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
 - (void)stop {
     self.stopped=YES;
     [self.window orderOut:nil];
+    [self.background orderOut:nil];
     [self.stream stopCaptureWithCompletionHandler:nil];
     self.stream=nil;
 }
@@ -70,6 +96,15 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     NSRect frame=screen.frame;
     frame.origin.y=NSMaxY(frame)-h;
     frame.size.height=h;
+    NSWindow *back=[[BackgroundWindow alloc] initWithContentRect:frame styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+    back.level=NSMainMenuWindowLevel-1;
+    back.ignoresMouseEvents=YES;
+    back.hasShadow=NO;
+    back.collectionBehavior=NSWindowCollectionBehaviorCanJoinAllSpaces|NSWindowCollectionBehaviorStationary|NSWindowCollectionBehaviorIgnoresCycle;
+    back.backgroundColor=display?NSColor.grayColor:NSColor.blackColor;
+    self.background=back;
+    [back orderFrontRegardless];
+    if (!display) return;
     NSWindow *w=[[NSWindow alloc] initWithContentRect:frame styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
     w.level=NSStatusWindowLevel+1;
     w.ignoresMouseEvents=YES;
@@ -122,7 +157,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
 @interface App : NSObject <NSApplicationDelegate,NSMenuDelegate>
 @property NSStatusItem *item;
 @property NSMutableArray<Bar *> *bars;
-@property BOOL paused, busy, authorized;
+@property BOOL paused, busy, authorized, native;
 @property NSString *state;
 @property NSSet *ids;
 @end
@@ -135,6 +170,7 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
 - (void)refresh {
     if (self.paused || self.busy) return;
     NSMutableSet *ids=[NSMutableSet set];
+    NSMutableDictionary *heights=[NSMutableDictionary dictionary];
     NSArray *list=CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly,kCGNullWindowID));
     for (NSDictionary *info in list) {
         int level=[info[(__bridge id)kCGWindowLayer] intValue];
@@ -143,17 +179,33 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
         if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)info[(__bridge id)kCGWindowBounds], &bounds)) continue;
         for (NSScreen *screen in NSScreen.screens) {
             CGRect display=CGDisplayBounds([screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue]);
-            if (CGRectIntersectsRect(display,bounds) && fabs(bounds.origin.y-display.origin.y)<1)
+            if (CGRectIntersectsRect(display,bounds) && fabs(bounds.origin.y-display.origin.y)<1 &&
+                bounds.size.width>=display.size.width-1 && bounds.size.height>=16 && bounds.size.height<=80) {
                 [ids addObject:info[(__bridge id)kCGWindowNumber]];
+                heights[screen.deviceDescription[@"NSScreenNumber"]]=@(bounds.size.height);
+            }
         }
     }
     for (Bar *bar in self.bars) if (bar.stopped) self.ids=nil;
     if ([ids isEqual:self.ids]) return;
+    if (self.native) {
+        [self clear];
+        self.ids=ids;
+        for (NSScreen *screen in NSScreen.screens) {
+            if ([NSUserDefaults.standardUserDefaults boolForKey:@"MainOnly"] && screen!=NSScreen.screens.firstObject) continue;
+            CGFloat h=[heights[screen.deviceDescription[@"NSScreenNumber"]] doubleValue];
+            if (!h) continue;
+            Bar *bar=[Bar new];
+            [self.bars addObject:bar];
+            [bar start:screen display:nil height:h];
+        }
+        return;
+    }
     self.busy=YES;
     [SCShareableContent getShareableContentExcludingDesktopWindows:YES onScreenWindowsOnly:YES completionHandler:^(SCShareableContent *content,NSError *error){
         dispatch_async(dispatch_get_main_queue(), ^{
             self.busy=NO;
-            if (self.paused || !self.authorized) return;
+            if (self.paused || self.native || !self.authorized) return;
             [self clear];
             if (error) { NSLog(@"%@",error); return; }
             self.ids=ids;
@@ -185,14 +237,14 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     if (self.paused) {
         symbol=@"pause.circle";
         state=@"已暂停";
-    } else if (!self.authorized) {
+    } else if (!self.native && !self.authorized) {
         symbol=@"exclamationmark.circle";
         state=@"需要屏幕录制权限";
     } else {
         NSUInteger active=0;
         for (Bar *bar in self.bars)
-            if (!bar.stopped && bar.window.alphaValue==1) active++;
-        if (active) state=[NSString stringWithFormat:@"运行中 · %lu 块屏幕",(unsigned long)active];
+            if (!bar.stopped && (self.native || bar.window.alphaValue==1)) active++;
+        if (active) state=[NSString stringWithFormat:@"%@ · %lu 块屏幕",self.native?@"原生背景":@"兼容模式",(unsigned long)active];
         else if (self.busy || self.bars.count) state=@"正在连接菜单栏";
     }
     if ([self.state isEqual:state]) return;
@@ -203,7 +255,18 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     self.item.button.toolTip=[@"OldSchool · " stringByAppendingString:state];
 }
 - (void)tick {
-    if (!self.paused) {
+    BOOL native=NO;
+    if (@available(macOS 26.0,*)) {
+        native=!NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency &&
+            ![NSUserDefaults.standardUserDefaults boolForKey:@"ForceCapture"];
+    }
+    if (native!=self.native) {
+        [self clear];
+        self.native=native;
+        self.authorized=NO;
+    }
+    if (self.native && !self.paused) [self refresh];
+    else if (!self.paused) {
         if (!self.authorized || !self.bars.count || self.bars.firstObject.stopped)
             self.authorized=CGPreflightScreenCaptureAccess();
         if (self.authorized) [self refresh];
@@ -264,18 +327,27 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
     [self updateStatus];
     NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"";
     [menu addItem:[NSMenuItem sectionHeaderWithTitle:[NSString stringWithFormat:@"OldSchool %@  ·  %@",version,self.state]]];
-    if (!self.authorized && !self.paused)
+    if (!self.native && !self.authorized && !self.paused)
         [self add:@"允许屏幕录制…" action:@selector(authorize:) symbol:@"lock.open"];
     [self add:self.paused?@"恢复纯黑菜单栏":@"暂停纯黑菜单栏" action:@selector(toggle:) symbol:self.paused?@"play.fill":@"pause.fill"];
-    if (self.authorized && !self.paused)
+    if ((self.native || self.authorized) && !self.paused)
         [self add:@"重新连接显示器" action:@selector(reconnect:) symbol:@"arrow.clockwise"];
     [menu addItem:NSMenuItem.separatorItem];
     SMAppServiceStatus status=SMAppService.mainAppService.status;
     NSMenuItem *login=[self add:status==SMAppServiceStatusRequiresApproval?@"登录时自动启动（待批准）…":@"登录时自动启动" action:@selector(login:) symbol:nil];
     login.state=status==SMAppServiceStatusEnabled?NSControlStateValueOn:
         (status==SMAppServiceStatusRequiresApproval?NSControlStateValueMixed:NSControlStateValueOff);
+    if (@available(macOS 26.0,*)) {
+        if (!NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency) {
+            NSMenuItem *force=[self add:@"使用兼容模式（需要录屏）" action:@selector(toggleOption:) symbol:nil];
+            force.representedObject=@"ForceCapture";
+            force.state=!self.native;
+            force.toolTip=@"系统文字为黑色或菜单栏不透明时启用";
+        }
+    }
     for (NSArray *option in @[@[@"MainOnly",@"仅在主显示器启用",@"关闭后应用到所有显示器"],
                               @[@"PowerSaving",@"节能模式",@"将最高刷新率从 20 帧/秒降至 8 帧/秒"]]) {
+        if (self.native && [option[0] isEqual:@"PowerSaving"]) continue;
         NSMenuItem *entry=[self add:option[1] action:@selector(toggleOption:) symbol:nil];
         entry.representedObject=option[0];
         entry.toolTip=option[2];
@@ -286,6 +358,10 @@ static void monochrome(uint8_t *pixels, size_t width, size_t height, size_t stri
 }
 - (void)applicationDidChangeScreenParameters:(NSNotification *)note {
     if (self.item) [self reconnect:nil];
+}
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag {
+    [self.item.button performClick:nil];
+    return NO;
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     self.bars=[NSMutableArray array];
